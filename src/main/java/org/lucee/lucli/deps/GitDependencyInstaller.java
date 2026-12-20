@@ -337,13 +337,13 @@ public class GitDependencyInstaller implements DependencyInstaller {
         try (Stream<Path> stream = Files.walk(source)) {
             stream.forEach(sourcePath -> {
                 try {
-                    Path targetPath = target.resolve(source.relativize(sourcePath));
-                    
-                    // Skip .git directory
-                    if (sourcePath.toString().contains("/.git/") || 
-                        sourcePath.toString().endsWith("/.git")) {
-                        return;
+                    Path relative = source.relativize(sourcePath);
+                    for (Path part : relative) {
+                        if (part.toString().equals(".git")) {
+                            return;
+                        }
                     }
+                    Path targetPath = target.resolve(relative);
                     
                     if (Files.isDirectory(sourcePath)) {
                         Files.createDirectories(targetPath);
@@ -365,7 +365,11 @@ public class GitDependencyInstaller implements DependencyInstaller {
             try (Stream<Path> stream = Files.walk(dir)) {
                 stream.sorted(Comparator.reverseOrder())
                       .map(Path::toFile)
-                      .forEach(File::delete);
+                      .forEach(file -> {
+                          // Git marks pack files read-only, which blocks deletion on Windows
+                          file.setWritable(true);
+                          file.delete();
+                      });
             }
         }
     }

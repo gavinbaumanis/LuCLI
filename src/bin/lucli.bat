@@ -16,18 +16,10 @@ rem ##########################################################################
 rem Resolve script directory
 set "SCRIPT_DIR=%~dp0"
 
-rem Prefer embedded JRE
-if exist "%SCRIPT_DIR%\jre\bin\java.exe" (
-    set "JAVA_CMD=%SCRIPT_DIR%\jre\bin\java.exe"
-) else (
-    rem Then JAVA_HOME (only when it points at a real java.exe)
-    if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" (
-        set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
-    ) else (
-        rem Fallback to PATH
-        set "JAVA_CMD=java.exe"
-    )
-)
+rem Prefer embedded JRE, then JAVA_HOME (only when it points at a real java.exe), then PATH
+set "JAVA_CMD=java.exe"
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
+if exist "%SCRIPT_DIR%jre\bin\java.exe" set "JAVA_CMD=%SCRIPT_DIR%jre\bin\java.exe"
 
 rem ##########################################################################
 rem # JAVA VERSION CHECK                                                     #
@@ -40,10 +32,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem The command must not end in a quote: cmd /c would strip the outer quotes and split a path with spaces
 set "JAVA_VERSION_RAW="
-for /f "tokens=2 delims=\" %%v in ('"%JAVA_CMD%" -version 2^>^&1 ^| findstr /i "version"') do (
-    set "JAVA_VERSION_RAW=%%v"
-    goto :JAVA_VERSION_FOUND
+for /f "tokens=2,3" %%a in ('"%JAVA_CMD%" -version 2^>^&1') do (
+    if /i "%%a"=="version" (
+        set "JAVA_VERSION_RAW=%%~b"
+        goto :JAVA_VERSION_FOUND
+    )
 )
 
 :JAVA_VERSION_FOUND
